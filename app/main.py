@@ -6,6 +6,9 @@ and ensures the schema exists on startup so a fresh SQLite file "just works".
 
 from __future__ import annotations
 
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
+
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
@@ -17,6 +20,20 @@ from app.core.database import create_all
 
 settings = get_settings()
 
+
+@asynccontextmanager
+async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
+    """Application startup/shutdown hook.
+
+    On startup we ensure the schema exists so a fresh SQLite file "just works".
+    The operation is idempotent; for a real Postgres deployment you would run
+    migrations (e.g. Alembic) instead of creating tables at boot.
+    """
+
+    create_all()
+    yield
+
+
 app = FastAPI(
     title=settings.app_name,
     version=__version__,
@@ -27,6 +44,7 @@ app = FastAPI(
         "each, and operate on tenant-isolated resources. See the routers for "
         "the full contract."
     ),
+    lifespan=lifespan,
 )
 
 app.add_middleware(
@@ -36,13 +54,6 @@ app.add_middleware(
     allow_methods=["*"],
     allow_headers=["*"],
 )
-
-
-@app.on_event("startup")
-def _on_startup() -> None:
-    # Idempotent: creates tables only if they do not already exist. For a real
-    # Postgres deployment you would run migrations instead (e.g. Alembic).
-    create_all()
 
 
 @app.get("/health", tags=["system"], summary="Liveness probe")
