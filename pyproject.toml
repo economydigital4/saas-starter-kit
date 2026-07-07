@@ -1,0 +1,18 @@
+[project]
+name = "saas-starter-kit"
+version = "1.0.0"
+description = "Multi-tenant SaaS starter kit — FastAPI backend with auth, organizations, roles, and a JavaScript dashboard."
+requires-python = ">=3.11"
+readme = "README.md"
+license = { text = "MIT" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+filterwarnings = [
+    "ignore::DeprecationWarning",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
