@@ -1,0 +1,41 @@
+# --------------------------------------------------------------------------
+# Local orchestration: FastAPI backend + nginx-served SPA frontend.
+# Bring the stack up with:  docker compose up --build
+# Then open http://localhost:8080  (the SPA), which proxies to the backend.
+# --------------------------------------------------------------------------
+
+services:
+  backend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    image: saas-starter-kit-backend
+    environment:
+      # Persist SQLite to a named volume so data survives container restarts.
+      DATABASE_URL: sqlite:////data/saas.db
+      JWT_SECRET: ${JWT_SECRET:-change-me-to-a-long-random-string}
+      ENVIRONMENT: ${ENVIRONMENT:-development}
+      CORS_ORIGINS: ${CORS_ORIGINS:-*}
+    volumes:
+      - backend-data:/data
+    # Seed the database on first boot, then start the API server.
+    command: >
+      sh -c "python -m scripts.seed &&
+             uvicorn app.main:app --host 0.0.0.0 --port 8000"
+    expose:
+      - "8000"
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: .
+      dockerfile: docker/frontend.Dockerfile
+    image: saas-starter-kit-frontend
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    restart: unless-stopped
+
+volumes:
+  backend-data:
