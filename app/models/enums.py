@@ -6,12 +6,7 @@ import enum
 
 
 class Role(str, enum.Enum):
-    """A member's role within a single organization.
-
-    Roles are ordered by privilege. ``OWNER`` > ``ADMIN`` > ``MEMBER``. The
-    :meth:`rank` helper is used by the RBAC dependencies to express minimum
-    privilege requirements without hard-coding comparisons everywhere.
-    """
+    """A member's role within a single organization."""
 
     OWNER = "owner"
     ADMIN = "admin"
@@ -22,8 +17,6 @@ class Role(str, enum.Enum):
         return _ROLE_RANK[self]
 
     def satisfies(self, required: "Role") -> bool:
-        """Return ``True`` if this role meets or exceeds ``required``."""
-
         return self.rank >= required.rank
 
 
@@ -40,3 +33,30 @@ class InvitationStatus(str, enum.Enum):
     PENDING = "pending"
     ACCEPTED = "accepted"
     REVOKED = "revoked"
+
+
+class PartnerType(str, enum.Enum):
+    """Operational partner categories in export coordination."""
+
+    LOGISTICS = "logistics"
+    CUSTOMS = "customs"
+    FINANCE = "finance"
+
+
+class ExportCaseStatus(str, enum.Enum):
+    """Overall lifecycle of an export case."""
+
+    OPEN = "open"
+    IN_PROGRESS = "in_progress"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"
+
+
+class TaskStatus(str, enum.Enum):
+    """Lifecycle of an operational task."""
+
+    PENDING = "pending"
+    IN_PROGRESS = "in_progress"
+    BLOCKED = "blocked"
+    COMPLETED = "completed"
+    CANCELLED = "cancelled"

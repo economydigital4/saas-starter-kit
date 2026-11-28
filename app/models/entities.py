@@ -26,8 +26,8 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
-from app.core.database import Base
-from app.models.enums import InvitationStatus, Role
+from app.core.base import Base
+from app.models.enums import ExportCaseStatus, InvitationStatus, PartnerType, Role, TaskStatus
 
 
 def _utcnow() -> datetime:
@@ -149,3 +149,161 @@ class Project(TimestampMixin, Base):
     )
 
     organization: Mapped["Organization"] = relationship(back_populates="projects")
+
+
+class ExportCase(TimestampMixin, Base):
+    """Central export case owned by an exporting organization."""
+
+    __tablename__ = "export_cases"
+    __table_args__ = (
+        UniqueConstraint(
+            "organization_id",
+            "case_number",
+            name="uq_export_case_org_number",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        index=True,
+    )
+    case_number: Mapped[str] = mapped_column(String(50), index=True)
+    proforma_number: Mapped[str] = mapped_column(String(100))
+    status: Mapped[ExportCaseStatus] = mapped_column(
+        Enum(
+            ExportCaseStatus,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        default=ExportCaseStatus.OPEN,
+        index=True,
+    )
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+
+class ExportCasePartner(Base):
+    """Grants a partner organization access to an assigned export case."""
+
+    __tablename__ = "export_case_partners"
+    __table_args__ = (
+        UniqueConstraint(
+            "export_case_id",
+            "partner_type",
+            name="uq_case_partner_type",
+        ),
+        UniqueConstraint(
+            "export_case_id",
+            "partner_organization_id",
+            name="uq_case_partner_org",
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    export_case_id: Mapped[int] = mapped_column(
+        ForeignKey("export_cases.id", ondelete="CASCADE"),
+        index=True,
+    )
+    partner_organization_id: Mapped[int] = mapped_column(
+        ForeignKey("organizations.id", ondelete="CASCADE"),
+        index=True,
+    )
+    partner_type: Mapped[PartnerType] = mapped_column(
+        Enum(
+            PartnerType,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+    )
+
+
+class Task(TimestampMixin, Base):
+    """An operational task assigned through a valid case-partner allocation."""
+
+    __tablename__ = "tasks"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    export_case_partner_id: Mapped[int] = mapped_column(
+        ForeignKey("export_case_partners.id", ondelete="CASCADE"),
+        index=True,
+    )
+    title: Mapped[str] = mapped_column(String(200))
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[TaskStatus] = mapped_column(
+        Enum(
+            TaskStatus,
+            values_callable=lambda e: [m.value for m in e],
+        ),
+        default=TaskStatus.PENDING,
+        index=True,
+    )
+    due_at: Mapped[datetime | None] = mapped_column(
+        DateTime(timezone=True),
+        nullable=True,
+    )
+    created_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+
+
+class Activity(Base):
+    """Append-only audit event associated with an export case."""
+
+    __tablename__ = "activities"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    export_case_id: Mapped[int] = mapped_column(
+        ForeignKey("export_cases.id", ondelete="CASCADE"),
+        index=True,
+    )
+    actor_user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    actor_organization_id: Mapped[int | None] = mapped_column(
+        ForeignKey("organizations.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    action: Mapped[str] = mapped_column(String(100))
+    details: Mapped[str] = mapped_column(Text, default="")
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True),
+        default=_utcnow,
+        server_default=func.now(),
+        index=True,
+    )
+
+
+class Document(TimestampMixin, Base):
+    """A file record attached to an export case or partner workflow."""
+
+    __tablename__ = "documents"
+
+    id: Mapped[int] = mapped_column(primary_key=True)
+    export_case_id: Mapped[int] = mapped_column(
+        ForeignKey("export_cases.id", ondelete="CASCADE"),
+        index=True,
+    )
+    export_case_partner_id: Mapped[int | None] = mapped_column(
+        ForeignKey("export_case_partners.id", ondelete="SET NULL"),
+        nullable=True,
+        index=True,
+    )
+    uploaded_by_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"),
+        nullable=True,
+    )
+    document_type: Mapped[str] = mapped_column(String(80))
+    original_filename: Mapped[str] = mapped_column(String(255))
+    storage_key: Mapped[str] = mapped_column(
+        String(255),
+        unique=True,
+    )
+    mime_type: Mapped[str] = mapped_column(String(150))
+    size_bytes: Mapped[int]
+    checksum_sha256: Mapped[str] = mapped_column(String(64))
+    description: Mapped[str] = mapped_column(Text, default="")

@@ -11,7 +11,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict, EmailStr, Field
 
-from app.models.enums import InvitationStatus, Role
+from app.models.enums import ExportCaseStatus, InvitationStatus, Role
 
 # --------------------------------------------------------------------------- #
 # Auth
@@ -150,3 +150,24 @@ class ProjectOut(BaseModel):
 
 class Message(BaseModel):
     detail: str
+
+
+# --------------------------------------------------------------------------- #
+# Export cases
+# --------------------------------------------------------------------------- #
+
+
+class ExportCaseCreate(BaseModel):
+    proforma_number: str = Field(min_length=1, max_length=100)
+
+
+class ExportCaseOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    organization_id: int
+    case_number: str
+    proforma_number: str
+    status: ExportCaseStatus
+    created_at: datetime
+    updated_at: datetime

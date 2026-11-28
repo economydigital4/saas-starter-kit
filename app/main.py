@@ -14,7 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
 from app import __version__
-from app.api import auth, organizations, projects
+from app.api import auth, export_cases, organizations, projects
 from app.core.config import get_settings
 from app.core.database import create_all
 
@@ -71,3 +71,4 @@ def health() -> JSONResponse:
 app.include_router(auth.router)
 app.include_router(organizations.router)
 app.include_router(projects.router)
+app.include_router(export_cases.router)

@@ -12,16 +12,14 @@ from collections.abc import Iterator
 
 from sqlalchemy import create_engine, event
 from sqlalchemy.engine import Engine
-from sqlalchemy.orm import DeclarativeBase, Session, sessionmaker
+from sqlalchemy.orm import Session, sessionmaker
 from sqlalchemy.pool import StaticPool
 
+from app.core.base import Base
 from app.core.config import get_settings
 
 settings = get_settings()
 
-
-class Base(DeclarativeBase):
-    """Declarative base shared by every ORM model."""
 
 
 def _build_engine() -> Engine:
